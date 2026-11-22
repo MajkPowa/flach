@@ -43,6 +43,10 @@ export interface Reference {
   description: string;
   imageUrl: string;
   link: string;
+  restoredPhoto?: {
+    basename: string;
+    format: 'portrait' | 'panorama';
+  };
 }
 
 export type PageId = 'home' | 'bathrooms' | 'houses' | 'installations' | 'portfolio' | 'about' | 'blog' | 'contact';
