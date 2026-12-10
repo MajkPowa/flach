@@ -221,3 +221,29 @@ section[id] { scroll-margin-top: 116px; }
 }
 @media (max-width: 360px) { .nav-cta svg { display: none; } .nav-cta { padding-inline: 10px; } .hero h1 { font-size: 45px; } .process-grid { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+/* Obsah spravovaný z CRM: oznámení, všechny realizace, poradna. */
+.site-notice { margin: 0; padding: 9px 20px; background: #c5362b; color: #fff; font-size: 12px; font-weight: 600; line-height: 1.5; text-align: center; }
+.reference-grid--all { grid-template-columns: repeat(3, minmax(0,1fr)); row-gap: 44px; }
+.reference-grid--all .reference-image, .reference-grid--all .reference-image--panorama { aspect-ratio: 6/5; }
+.blog-title { font-size: clamp(34px,3.5vw,48px); line-height: 1.12; letter-spacing: -.055em; font-weight: 600; margin: 0; }
+.blog-empty { display: grid; justify-items: start; gap: 22px; max-width: 520px; padding: 34px 0 0; border-top: 1px solid var(--color-line); color: var(--color-muted); font-size: 14px; line-height: 1.8; }
+.blog-empty p { margin: 0; }
+.blog-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 44px 24px; }
+.blog-card { display: flex; flex-direction: column; gap: 10px; }
+.blog-card img { width: 100%; aspect-ratio: 3/2; object-fit: cover; border-radius: 8px; background: #d6d9cd; margin-bottom: 8px; }
+.blog-card-meta { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-muted); }
+.blog-card h2 { font-size: 21px; line-height: 1.25; font-weight: 650; letter-spacing: -.04em; margin: 0; }
+.blog-card p { margin: 0; color: var(--color-muted); font-size: 13px; line-height: 1.75; }
+.blog-card .text-link { margin-top: 4px; }
+.blog-card:is(:hover, :focus-visible) h2 { text-decoration: underline; text-underline-offset: 4px; }
+.article { max-width: 800px; }
+.article > .text-link { margin-bottom: 34px; color: var(--color-muted); }
+.article h1 { font-size: clamp(32px,4vw,52px); line-height: 1.1; letter-spacing: -.055em; font-weight: 600; margin: 14px 0 0; }
+.article-lead { font-size: 17px; line-height: 1.7; color: var(--color-muted); margin: 22px 0 0; }
+.article-image { display: block; width: 100%; max-height: 460px; object-fit: cover; border-radius: 8px; margin-top: 34px; }
+.article-body { margin: 34px 0 40px; font-size: 15px; line-height: 1.85; overflow-wrap: anywhere; }
+.article-body p { margin: 0 0 18px; }
+.article-body h2 { font-size: 24px; line-height: 1.25; letter-spacing: -.04em; font-weight: 650; margin: 36px 0 14px; }
+@media (max-width: 900px) { .reference-grid--all, .blog-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (max-width: 700px) { .reference-grid--all, .blog-grid { grid-template-columns: minmax(0,1fr); } }

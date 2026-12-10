@@ -31,6 +31,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Build
+        env:
+          # Adresa API CRM (nepovinná). Bez ní formuláře připraví e-mail.
+          VITE_CRM_API: ${{ vars.VITE_CRM_API }}
         run: |
           npm run typecheck
           npm run build

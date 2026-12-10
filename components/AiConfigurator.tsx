@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Copy, Mail, Pencil, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Copy, Mail, Pencil, Send, X } from 'lucide-react';
 import { ConfiguratorData } from '../types';
+import { CRM_ENABLED, InquiryError, newSubmissionId, phoneLabel, sendInquiry, telHref, useSite } from '../services/site';
 import './Inquiry.css';
 
 interface Props {
@@ -19,6 +20,13 @@ export const AiConfigurator: React.FC<Props> = ({ isOpen, onClose }) => {
   const [contactError, setContactError] = useState('');
   const [copyStatus, setCopyStatus] = useState('');
   const [emailPrepared, setEmailPrepared] = useState(false);
+  const [sendStatus, setSendStatus] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  const [sendError, setSendError] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [trap, setTrap] = useState('');
+  // Jedno číslo na jednu poptávku: opakované odeslání ji v CRM nezaloží dvakrát.
+  const submissionId = useRef(newSubmissionId());
+  const { contact } = useSite();
   const [formData, setFormData] = useState<ConfiguratorData>({
     type: 'Kompletní rekonstrukce', dimensions: '', style: 'Zatím nevím',
     budget: 'Rád se nejdřív poradím', features: [], contact: '',
@@ -59,7 +67,7 @@ export const AiConfigurator: React.FC<Props> = ({ isOpen, onClose }) => {
     ['Rozpočet', formData.budget], ['Kontakt', formData.contact.trim()],
   ];
   const emailBody = `Dobrý den, mám zájem o konzultaci koupelny.\n\n${summaryRows.map(([label, value]) => `${label}: ${value}`).join('\n')}`;
-  const emailHref = `mailto:uher@flach.cz?subject=${encodeURIComponent('Nezávazná poptávka koupelny')}&body=${encodeURIComponent(emailBody)}`;
+  const emailHref = `mailto:${contact.email}?subject=${encodeURIComponent('Nezávazná poptávka koupelny')}&body=${encodeURIComponent(emailBody)}`;
 
   const submitStep = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -74,6 +82,23 @@ export const AiConfigurator: React.FC<Props> = ({ isOpen, onClose }) => {
       return;
     }
     setContactError(''); setShowSummary(true); setCopyStatus(''); setEmailPrepared(false);
+    setSendStatus('idle'); setSendError('');
+  };
+
+  const send = async () => {
+    if (sendStatus === 'sending') return;
+    if (!consent) { setSendError('Bez souhlasu se zpracováním údajů nemůžeme poptávku přijmout.'); return; }
+    setSendStatus('sending'); setSendError('');
+    try {
+      await sendInquiry(submissionId.current, {
+        form: 'koupelna', contact: formData.contact.trim(), type: formData.type, dimensions: formData.dimensions.trim(),
+        style: formData.style, features: formData.features, budget: formData.budget, consent, website: trap,
+      });
+      setSendStatus('sent');
+    } catch (cause) {
+      if (cause instanceof InquiryError) { setSendError(cause.message); setSendStatus('idle'); }
+      else setSendStatus('failed');
+    }
   };
 
   const trapFocus = (event: React.KeyboardEvent<HTMLDialogElement>) => {
@@ -95,7 +120,7 @@ export const AiConfigurator: React.FC<Props> = ({ isOpen, onClose }) => {
   const copyInquiry = async () => {
     try {
       await navigator.clipboard.writeText(emailBody);
-      setCopyStatus('Poptávka je zkopírovaná. Vložte ji do e-mailu na uher@flach.cz.');
+      setCopyStatus('Poptávka je zkopírovaná. Vložte ji do e-mailu na ' + contact.email + '.');
     } catch {
       setCopyStatus('Kopírování není dostupné. Souhrn můžete označit a zkopírovat ručně.');
     }
@@ -117,18 +142,32 @@ export const AiConfigurator: React.FC<Props> = ({ isOpen, onClose }) => {
           <button type="button" className="inquiry-close" onClick={onClose} aria-label="Zavřít poptávku"><X aria-hidden="true" /></button>
         </header>
         <div className="inquiry-content">
-          {showSummary ? (
+          {showSummary && sendStatus === 'sent' ? (
             <section aria-labelledby="inquiry-step-title">
-              <div className="inquiry-summary-heading"><span className="inquiry-check"><Check aria-hidden="true" /></span><div><h3 id="inquiry-step-title" ref={stepTitleRef} tabIndex={-1}>Vše připraveno ke kontrole.</h3><p>Ještě zbývá odeslat e-mail.</p></div></div>
+              <div className="inquiry-summary-heading"><span className="inquiry-check"><Check aria-hidden="true" /></span><div><h3 id="inquiry-step-title" ref={stepTitleRef} tabIndex={-1}>Děkujeme, poptávka je u nás.</h3><p>Ozveme se vám na {formData.contact.trim()}.</p></div></div>
               <dl className="inquiry-summary">{summaryRows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-              <p className="inquiry-note">Tlačítko otevře vaši poštovní aplikaci. Zprávu v ní zkontrolujte a odešlete. Poptávka zatím nebyla odeslána.</p>
-              <a href={emailHref} className="inquiry-button inquiry-button-primary inquiry-button-wide" onClick={() => setEmailPrepared(true)}>Otevřít poptávku v e-mailu <Mail aria-hidden="true" /></a>
+              <button type="button" className="inquiry-button inquiry-button-primary inquiry-button-wide" onClick={onClose}>Zavřít</button>
+            </section>
+          ) : showSummary ? (
+            <section aria-labelledby="inquiry-step-title">
+              <div className="inquiry-summary-heading"><span className="inquiry-check"><Check aria-hidden="true" /></span><div><h3 id="inquiry-step-title" ref={stepTitleRef} tabIndex={-1}>Vše připraveno ke kontrole.</h3><p>{CRM_ENABLED ? 'Ještě zbývá poptávku odeslat.' : 'Ještě zbývá odeslat e-mail.'}</p></div></div>
+              <dl className="inquiry-summary">{summaryRows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+              {CRM_ENABLED ? <>
+                <div className="form-trap" aria-hidden="true"><label htmlFor="inquiry-website">Toto pole nevyplňujte</label><input id="inquiry-website" type="text" tabIndex={-1} autoComplete="off" value={trap} onChange={(event) => setTrap(event.target.value)} /></div>
+                <label className="form-consent"><input type="checkbox" checked={consent} onChange={(event) => { setConsent(event.target.checked); setSendError(''); }} /><span>Souhlasím, aby FLACH s.r.o. použil uvedené údaje k vyřízení této poptávky.</span></label>
+                {sendError && <p className="field-error" role="alert">{sendError}</p>}
+                <button type="button" className="inquiry-button inquiry-button-primary inquiry-button-wide" disabled={sendStatus === 'sending'} onClick={() => void send()}>{sendStatus === 'sending' ? 'Odesílám…' : 'Odeslat poptávku'} <Send aria-hidden="true" /></button>
+                {sendStatus === 'failed' && <p className="inquiry-status" role="alert">Poptávku se teď nepodařilo odeslat. Zkuste to prosím znovu, nebo ji <a href={emailHref}>pošlete e-mailem</a>.</p>}
+              </> : <>
+                <p className="inquiry-note">Tlačítko otevře vaši poštovní aplikaci. Zprávu v ní zkontrolujte a odešlete. Poptávka zatím nebyla odeslána.</p>
+                <a href={emailHref} className="inquiry-button inquiry-button-primary inquiry-button-wide" onClick={() => setEmailPrepared(true)}>Otevřít poptávku v e-mailu <Mail aria-hidden="true" /></a>
+              </>}
               <div className="inquiry-summary-actions">
                 <button type="button" className="inquiry-button inquiry-button-quiet" onClick={() => { setShowSummary(false); setStep(0); }}><Pencil aria-hidden="true" /> Upravit údaje</button>
                 <button type="button" className="inquiry-button inquiry-button-quiet" onClick={copyInquiry}><Copy aria-hidden="true" /> Zkopírovat text</button>
               </div>
               {copyStatus && <p className="inquiry-status" role="status">{copyStatus}</p>}
-              {emailPrepared && <p className="inquiry-status" role="status">Pokud se poštovní aplikace neotevřela, zkopírujte souhrn a pošlete ho na <a href="mailto:uher@flach.cz">uher@flach.cz</a>.</p>}
+              {emailPrepared && <p className="inquiry-status" role="status">Pokud se poštovní aplikace neotevřela, zkopírujte souhrn a pošlete ho na <a href={`mailto:${contact.email}`}>{contact.email}</a>.</p>}
             </section>
           ) : (
             <>
@@ -147,7 +186,7 @@ export const AiConfigurator: React.FC<Props> = ({ isOpen, onClose }) => {
                     <fieldset className="inquiry-fieldset"><legend>Co by v koupelně nemělo chybět? <span>nepovinné</span></legend><div className="inquiry-chips">{FEATURES.map((feature) => <label key={feature} className="inquiry-chip"><input type="checkbox" checked={formData.features.includes(feature)} onChange={() => setFormData((current) => ({ ...current, features: current.features.includes(feature) ? current.features.filter((item) => item !== feature) : [...current.features, feature] }))} /><span>{feature}</span></label>)}</div></fieldset>
                   </div>}
                   {step === 2 && <fieldset className="inquiry-fieldset"><legend className="inquiry-visually-hidden">Orientační rozpočet</legend><div className="inquiry-choices">{BUDGETS.map((budget) => <label className="inquiry-choice" key={budget}><input type="radio" name="inquiry-budget" value={budget} checked={formData.budget === budget} onChange={() => setFormData({ ...formData, budget })} /><span>{budget}</span></label>)}</div></fieldset>}
-                  {step === 3 && <div className="field-group"><label htmlFor="inquiry-contact">E-mail nebo telefon <span>povinné</span></label><input ref={contactRef} id="inquiry-contact" type="text" maxLength={254} required autoComplete="email" placeholder="vas@email.cz nebo +420 123 456 789" value={formData.contact} aria-invalid={!!contactError} aria-describedby={contactError ? 'inquiry-contact-error' : 'inquiry-contact-hint'} onChange={(event) => { setFormData({ ...formData, contact: event.target.value }); setContactError(''); }} />{contactError ? <p id="inquiry-contact-error" className="field-error" role="alert">{contactError}</p> : <p id="inquiry-contact-hint" className="field-hint">Údaje zůstávají v prohlížeči do otevření e-mailové aplikace.</p>}</div>}
+                  {step === 3 && <div className="field-group"><label htmlFor="inquiry-contact">E-mail nebo telefon <span>povinné</span></label><input ref={contactRef} id="inquiry-contact" type="text" maxLength={254} required autoComplete="email" placeholder="vas@email.cz nebo +420 123 456 789" value={formData.contact} aria-invalid={!!contactError} aria-describedby={contactError ? 'inquiry-contact-error' : 'inquiry-contact-hint'} onChange={(event) => { setFormData({ ...formData, contact: event.target.value }); setContactError(''); }} />{contactError ? <p id="inquiry-contact-error" className="field-error" role="alert">{contactError}</p> : <p id="inquiry-contact-hint" className="field-hint">{CRM_ENABLED ? 'Údaje použijeme jen k vyřízení vaší poptávky.' : 'Údaje zůstávají v prohlížeči do otevření e-mailové aplikace.'}</p>}</div>}
                 </div>
                 <div className="inquiry-form-footer">
                   {step > 0 ? <button type="button" className="inquiry-button inquiry-button-quiet" onClick={() => setStep((current) => current - 1)}><ArrowLeft aria-hidden="true" /> Zpět</button> : <span className="inquiry-footer-hint">Bez závazků.</span>}
@@ -156,7 +195,7 @@ export const AiConfigurator: React.FC<Props> = ({ isOpen, onClose }) => {
               </form>
             </>
           )}
-          <div className="inquiry-help">Raději osobně? <a href="tel:+420604178805">Zavolejte 604 178 805</a></div>
+          <div className="inquiry-help">Raději osobně? <a href={telHref(contact.phone)}>Zavolejte {phoneLabel(contact.phone)}</a></div>
         </div>
       </div>
     </dialog>

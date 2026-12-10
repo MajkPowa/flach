@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Menu, Phone, X } from 'lucide-react';
 import { PageId } from '../types';
+import { phoneLabel, telHref, useSite } from '../services/site';
 
 interface Props { activePage: PageId; onOpenConfigurator: () => void; }
-const links = [
+const baseLinks = [
   { href: '#bathrooms', label: 'Koupelny', page: 'bathrooms' },
   { href: '#home/services', label: 'Naše služby', page: '' },
   { href: '#home/work', label: 'Realizace', page: 'portfolio' },
@@ -11,6 +12,9 @@ const links = [
 ];
 export const Header: React.FC<Props> = ({ activePage, onOpenConfigurator }) => {
   const [open, setOpen] = useState(false);
+  const { contact, articles } = useSite();
+  // Poradna se v nabídce objeví, až v ní FLACH zveřejní první článek.
+  const links = articles.length > 0 ? [...baseLinks, { href: '#blog', label: 'Poradna', page: 'blog' }] : baseLinks;
   const toggle = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -29,7 +33,7 @@ export const Header: React.FC<Props> = ({ activePage, onOpenConfigurator }) => {
         <a className="brand" href="#home" aria-label="FLACH – úvodní stránka" onClick={() => setOpen(false)}>FLACH<span>.</span><small>KOUPELNY & STAVBY</small></a>
         <nav className="desktop-nav" aria-label="Hlavní navigace">{links.map(link => <a key={link.href} href={link.href} aria-current={activePage === link.page ? 'page' : undefined}>{link.label}</a>)}</nav>
         <div className="nav-actions">
-          <a className="nav-phone" href="tel:+420604178805"><Phone size={17} aria-hidden="true" />604 178 805</a>
+          <a className="nav-phone" href={telHref(contact.phone)}><Phone size={17} aria-hidden="true" />{phoneLabel(contact.phone)}</a>
           <button className="button button-red nav-cta" onClick={onOpenConfigurator}>Poptat koupelnu <ArrowUpRight size={17} aria-hidden="true" /></button>
           <button ref={toggle} className="menu-toggle" aria-label={open ? 'Zavřít menu' : 'Otevřít menu'} aria-expanded={open} aria-controls="mobile-navigation" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
         </div>
@@ -37,7 +41,7 @@ export const Header: React.FC<Props> = ({ activePage, onOpenConfigurator }) => {
       <nav id="mobile-navigation" className="mobile-nav" aria-label="Mobilní navigace" hidden={!open}>
         {links.map(link => <a key={link.href} href={link.href} onClick={() => setOpen(false)}>{link.label}<ArrowUpRight size={18} aria-hidden="true" /></a>)}
         <a href="#contact" onClick={() => setOpen(false)}>Kontakt<ArrowUpRight size={18} aria-hidden="true" /></a>
-        <a href="tel:+420604178805"><Phone size={18} aria-hidden="true" />604 178 805</a>
+        <a href={telHref(contact.phone)}><Phone size={18} aria-hidden="true" />{phoneLabel(contact.phone)}</a>
         <button className="button button-red" onClick={() => { toggle.current?.focus(); setOpen(false); onOpenConfigurator(); }}>Poptat koupelnu <ArrowUpRight size={18} aria-hidden="true" /></button>
       </nav>
     </header>

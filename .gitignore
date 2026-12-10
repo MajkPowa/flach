@@ -32,3 +32,9 @@ tmp/
 *.njsproj
 *.sln
 *.sw?
+
+# Interní CRM FLACH má vlastní soukromý repozitář – do veřejného webu nepatří
+/crm/
+
+# Místní nastavení nástrojů
+.claude/

@@ -141,3 +141,10 @@
 @media (prefers-reduced-motion: reduce) {
   .inquiry-dialog *, .contact-section * { transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Odeslání do CRM: souhlas, past na roboty, odkaz v podobě tlačítka. */
+.form-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.form-consent { display: flex; align-items: flex-start; gap: 10px; font-size: 12px; line-height: 1.6; color: var(--color-muted, #6a7068); margin: 0 0 16px; cursor: pointer; }
+.form-consent input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: #c5362b; }
+.form-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.contact-submit:disabled, .inquiry-button:disabled { opacity: .6; cursor: progress; }

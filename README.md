@@ -31,11 +31,26 @@ Repozitář: `MajkPowa/flach`.
 
 Očekávaná adresa: https://majkpowa.github.io/flach/
 
-## Poptávky
+## Propojení s CRM
 
-Kontaktní formulář a konfigurátor připraví e-mail na `uher@flach.cz`. Návštěvník musí dokončit odeslání ve své poštovní aplikaci. Web netvrdí, že zpráva už byla odeslána, a kontaktní údaje neukládá. Telefon: +420 604 178 805.
+Web je propojený s interním CRM FLACH (složka `crm/`, samostatný soukromý repozitář, do tohoto veřejného repozitáře se neukládá). Propojení zapíná jediná proměnná při sestavení:
 
-Ve statické verzi není aktivní AI chat ani generování návrhů. Konfigurátor sestavuje přehled požadavků k osobní konzultaci. Případné budoucí AI funkce a automatické odesílání formulářů vyžadují samostatné zabezpečené serverové API; tajné klíče nepatří do klientského bundlu.
+```sh
+VITE_CRM_API=https://<adresa CRM>/api
+```
+
+Lokálně ji zapište do `.env.local` (vzor je v `.env.example`; pro místní CRM `http://localhost:5183/api`), na GitHub Pages jako proměnnou repozitáře `VITE_CRM_API` (Settings → Secrets and variables → Actions → Variables). Vše je v `services/site.ts`.
+
+S nastavenou adresou:
+
+- **Poptávky.** Kontaktní formulář i konfigurátor koupelny odešlou poptávku do CRM (`POST /public/inquiry`). V CRM z ní vznikne zakázka ve stavu „Poptávka“ a kontakt; je vidět v části Web → Poptávky. Návštěvník potvrzuje souhlas se zpracováním údajů. Když se odeslání nepodaří, web nabídne e-mail a telefon.
+- **Obsah.** Kontakty, pracovní doba, oznámení nad stránkou, reference, časté otázky a články Poradny se čtou z CRM (`GET /public/site`), kde je FLACH upravuje v části Web a zveřejňuje tlačítkem. Dokud z CRM nikdo nic nezveřejnil nebo CRM neodpovídá, web ukazuje obsah, se kterým byl sestaven.
+
+Bez nastavené adresy web funguje samostatně jako dřív: formuláře připraví e-mail na `uher@flach.cz` a návštěvník dokončí odeslání ve své poštovní aplikaci. Web v tom případě netvrdí, že zpráva už byla odeslána, a údaje neukládá.
+
+CRM přijímá poptávky jen z adres webu (`www.flach.cz`, `flach.cz`, `majkpowa.github.io`; další se přidají proměnnou `WORKSPACE_WEB_ORIGINS` na straně CRM).
+
+Poradna se v hlavní nabídce objeví, jakmile je v CRM zveřejněn první článek. Ve statické verzi není aktivní AI chat ani generování návrhů; tajné klíče nepatří do klientského bundlu.
 
 Lokální `.env*`, faktury ve složkách `output/` a `invoices/`, dočasné soubory a Firebase cache jsou vyloučené z Gitu. Soukromé doklady nepatří do veřejného webu.
 
